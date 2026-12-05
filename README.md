@@ -1,5 +1,7 @@
 # cortico-world-free-search
 
+[![ci](https://github.com/wocwang/cortico-world-free-search/actions/workflows/ci.yml/badge.svg)](https://github.com/wocwang/cortico-world-free-search/actions/workflows/ci.yml)
+
 Cortico World：不填 API key 的多引擎网页搜索。世界 id `free-search`，工具 `free_search`。
 
 ## 引擎
