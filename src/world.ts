@@ -190,9 +190,11 @@ export class FreeSearchWorld implements World {
     if (outcome.failures.length > 0) notes.push(`失败：${outcome.failures.map(failureLabel).join('；')}`);
     if (outcome.emptyEngines.length > 0) notes.push(`无结果：${outcome.emptyEngines.join('、')}`);
     if (outcome.budgetExceeded) notes.push('整轮预算到点，只返回已有结果。');
-    const via = outcome.fromCache
-      ? `${outcome.usedEngine ?? '缓存'}（缓存）`
-      : (outcome.usedEngine ?? '无');
+    const usedEngines = [...new Set(outcome.hits.map((hit) => hit.engine))];
+    const viaBase = usedEngines.length > 1
+      ? `multi（${usedEngines.join('、')}）`
+      : (usedEngines[0] ?? outcome.usedEngine ?? '无');
+    const via = outcome.fromCache ? `${viaBase}（缓存）` : viaBase;
     const tail = [`via: ${via}`, ...notes].join('\n');
     if (outcome.hits.length === 0) {
       const allFailed = outcome.failures.length > 0

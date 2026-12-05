@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import type { ToolCallContext } from 'cortico/core/types.ts';
 import { dryMountWorld, fakeWorldContext } from 'cortico/extensions/dry-mount.ts';
 import { FREE_SEARCH } from '../src/definition.ts';
-import { ENGINE_IDS, FREE_SEARCH_DEFAULTS, type FreeSearchEngineSwitches } from '../src/config.ts';
+import { ENGINE_IDS, FREE_SEARCH_DEFAULTS, type FreeSearchConfigSection, type FreeSearchEngineSwitches } from '../src/config.ts';
 import { FREE_SEARCH_TOOL_DECLS, FreeSearchWorld } from '../src/world.ts';
 import { FreeSearchRunner } from '../src/search.ts';
 import type { EngineAdapter } from '../src/engines/types.ts';
@@ -16,12 +16,12 @@ let scratchDir: string;
 beforeEach(() => { scratchDir = mkdtempSync(join(tmpdir(), 'free-search-world-')); });
 afterEach(() => rmSync(scratchDir, { recursive: true, force: true }));
 
-function worldWith(adapters: readonly EngineAdapter[]): FreeSearchWorld {
+function worldWith(adapters: readonly EngineAdapter[], extra: Partial<FreeSearchConfigSection> = {}): FreeSearchWorld {
   const engines = Object.fromEntries(
     ENGINE_IDS.map((id) => [id, adapters.some((adapter) => adapter.id === id)]),
   ) as unknown as FreeSearchEngineSwitches;
   return new FreeSearchWorld({
-    cfg: { ...FREE_SEARCH_DEFAULTS, engines },
+    cfg: { ...FREE_SEARCH_DEFAULTS, engines, ...extra },
     timezone: 'Asia/Shanghai',
     runner: new FreeSearchRunner({ adapters, now: () => 1_000 }),
   });
@@ -74,6 +74,15 @@ describe('FreeSearch World', () => {
     const outcome = await callTool(world, { query: 'q' });
     expect(outcome.text).toContain('[anysearch] T');
     expect(outcome.text).toContain('via: anysearch');
+  });
+
+  it('multi 回执的 via 列出参与引擎', async () => {
+    const world = worldWith([
+      { id: 'anysearch', search: async () => [{ title: 'A', url: 'https://a', snippet: '' }] },
+      { id: 'bing-rss', search: async () => [{ title: 'B', url: 'https://b', snippet: '' }] },
+    ], { searchMode: 'multi' });
+    const outcome = await callTool(world, { query: 'q' });
+    expect(outcome.text).toContain('via: multi（anysearch、bing-rss）');
   });
 
   it('全部失败时回执 failed', async () => {
