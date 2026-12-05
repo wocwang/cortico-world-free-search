@@ -1,0 +1,47 @@
+{
+  "name": "cortico-world-free-search",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Cortico World: keyless multi-engine web search (AnySearch / Bing RSS / Bing / Baidu / Sogou / 360 / Toutiao), with fallback, cooldown and URL dedupe",
+  "license": "MIT",
+  "keywords": [
+    "cortico-world",
+    "cortico",
+    "web-search",
+    "search",
+    "keyless"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "pnpm@11.28.6",
+  "main": "./src/index.ts",
+  "cortico": {
+    "displayName": "免费搜索",
+    "locales": {
+      "zh": { "displayName": "免费搜索" },
+      "en": { "displayName": "Free Search" }
+    },
+    "kind": "world",
+    "api": 6,
+    "tags": ["internet"],
+    "describe": "describe.json"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "CHANGELOG.md",
+    "describe.json"
+  ],
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "cortico": "^0.2.13",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

@@ -1,0 +1,61 @@
+# cortico-world-free-search
+
+Cortico World：不填 API key 的多引擎网页搜索。世界 id `free-search`，工具 `free_search`。
+
+## 引擎
+
+默认开 7 家（2026-12-05 在开发者本机实测能返回结果）；`ddg-lite` 与 `searxng` 默认关。
+
+| id | 方式 | 默认 |
+|---|---|---|
+| `anysearch` | 匿名 JSON API | 开 |
+| `bing-rss` | Bing 公开 RSS | 开 |
+| `bing-html` | Bing 网页抓取 | 开 |
+| `baidu-html` | 百度网页抓取 | 开 |
+| `sogou-html` | 搜狗网页抓取 | 开 |
+| `so360-html` | 360 搜索抓取 | 开 |
+| `toutiao-html` | 今日头条抓取 | 开 |
+| `ddg-lite` | DuckDuckGo Lite 抓取 | 关 |
+| `searxng` | 自建实例 JSON | 关（需填实例地址） |
+
+抓取类会随页面改版或被反爬挡住；失败会在回执末尾如实列出，不会伪装成 0 结果。抓取族的反爬冷却按 `scrape-cn` / `scrape-global` 分族，互不拖累。
+
+## 行为
+
+- `fallback`（默认）：按 `anysearch → bing-rss → bing-html → baidu-html → sogou-html → so360-html → toutiao-html → ddg-lite → searxng` 串行试，拿到非空结果就停。
+- `multi`：并发结构化家与最多 3 家抓取，按引擎轮转取结果、URL 归一化去重、截断到 `max_results`。
+- 显式 `engine`：只调那一家，不回退；未知 id / 已关闭 / 冷却中分别明确报错。
+- 失败分类：额度/鉴权/反爬/瞬时/解析失败各有冷却与重试；瞬时失败同家重试一次。
+- 缓存：相同查询默认 5 分钟内存缓存，LRU 32 条；不写盘、不写 Memory。
+- 回执：编号 + `[引擎]` + 标题 + 网址 + 摘要；末尾 `via` 说明实际用的哪家。
+
+## 配置
+
+配置段 `worlds.free-search`：`searchMode`、`maxResults`、9 个引擎开关、`searxngInstance`、`timeoutMs`、`totalBudgetMs`、`cacheMinutes`、`language`、`safeSearch`。全部热改，不需要重启。
+
+## 开发
+
+```bash
+corepack pnpm install
+pnpm typecheck
+pnpm test
+```
+
+在 Cortico 检出根：
+
+```bash
+pnpm describe:extension <本包目录>
+pnpm check:extension <本包目录>
+```
+
+## 验证到哪
+
+- 第一级：typecheck 与测试（不联网，fetch fixture）。
+- 第二级：自描述与干装载。
+- 第三级：装进实例后看扩展页「已加载」、时间线出现 `free-search.started`、让 bot 调 `free_search` 看到结果与 `via`。
+
+## 已知限制
+
+- 抓取类没有官方 API 承诺，改版即可能失效；`baidu-html` 与 `sogou-html` 常返回引擎自己的跳转链，不是最终站点 URL。
+- `ddg-lite` 在本机网络实测超时；`searxng` 需要自建实例。
+- 匿名额度有限；高频搜索会被限流或反爬。
