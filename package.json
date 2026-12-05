@@ -4,6 +4,15 @@
   "type": "module",
   "description": "Cortico World: keyless multi-engine web search (AnySearch / Bing RSS / Bing / Baidu / Sogou / 360 / Toutiao), with fallback, cooldown and URL dedupe",
   "license": "MIT",
+  "author": "wocwang (https://github.com/wocwang)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wocwang/cortico-world-free-search.git"
+  },
+  "homepage": "https://github.com/wocwang/cortico-world-free-search#readme",
+  "bugs": {
+    "url": "https://github.com/wocwang/cortico-world-free-search/issues"
+  },
   "keywords": [
     "cortico-world",
     "cortico",
@@ -31,6 +40,7 @@
     "src",
     "README.md",
     "CHANGELOG.md",
+    "LICENSE",
     "describe.json"
   ],
   "scripts": {
