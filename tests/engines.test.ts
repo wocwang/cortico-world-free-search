@@ -9,6 +9,8 @@ import { parseToutiaoHtml } from '../src/engines/toutiao-html.ts';
 import { parseDdgLite } from '../src/engines/ddg-lite.ts';
 import { parseSearxng } from '../src/engines/searxng.ts';
 import { looksRelevant } from '../src/engines/html.ts';
+import { bingAgeFilter, ddgDf, searxTimeRange } from '../src/engines/time.ts';
+import { similarTitle, siteKey } from '../src/engines/url.ts';
 
 describe('engine parsers', () => {
   it('anysearch 读 data.results，丢没有 url 的条目', () => {
@@ -102,5 +104,26 @@ describe('engine parsers', () => {
   it('looksRelevant 丢掉与查询完全无重叠的 Bing 缓存页', () => {
     expect(looksRelevant('上海 天气', [{ title: '今天上海天气', snippet: '' }])).toBe(true);
     expect(looksRelevant('上海 天气', [{ title: '迷失许愿井', snippet: '欧美恐怖片' }])).toBe(false);
+  });
+
+  it('时间过滤映射到 Bing / DDG / SearXNG', () => {
+    expect(bingAgeFilter('day')).toBe('+filterui:age-lt1440');
+    expect(bingAgeFilter('week')).toBe('+filterui:age-lt10080');
+    expect(bingAgeFilter('any')).toBeUndefined();
+    expect(ddgDf('month')).toBe('m');
+    expect(ddgDf('any')).toBeUndefined();
+    expect(searxTimeRange('year')).toBe('year');
+    expect(searxTimeRange('any')).toBeUndefined();
+  });
+
+  it('siteKey 取近似的 eTLD+1', () => {
+    expect(siteKey('https://news.sina.com.cn/a')).toBe('sina.com.cn');
+    expect(siteKey('https://www.bbc.co.uk/x')).toBe('bbc.co.uk');
+    expect(siteKey('https://example.com/x')).toBe('example.com');
+  });
+
+  it('similarTitle 识别同一条标题的不同写法', () => {
+    expect(similarTitle('上海天气预报', '上海天气预报15天')).toBe(true);
+    expect(similarTitle('上海天气预报', '北京天气预报')).toBe(false);
   });
 });

@@ -102,6 +102,7 @@ export function buildCheckpoints(
     const needsInstance = id === 'searxng' && cfg.searxngInstance.trim() === '';
     const cool = enabled && !needsInstance ? cooling(id) : undefined;
     const entry = ledger.get(id);
+    const avgText = entry ? `，均 ${ledger.avgMs(id)}ms` : '';
     let state: CheckpointState;
     let reason: string;
     if (!enabled) {
@@ -115,13 +116,13 @@ export function buildCheckpoints(
       reason = `${cool.reason}，剩 ${Math.ceil((cool.until - now) / 1000)} 秒`;
     } else if (entry?.lastErrorClass) {
       state = 'failed';
-      reason = entry.lastError ?? entry.lastErrorClass;
+      reason = `${entry.lastError ?? entry.lastErrorClass}${avgText}`;
     } else if (id === 'anysearch') {
       state = 'anonymous';
-      reason = entry ? '匿名额度，上次可用' : '匿名额度';
+      reason = entry ? `匿名额度，上次可用${avgText}` : '匿名额度';
     } else {
       state = 'ready';
-      reason = entry ? '上次可用' : '尚未调用';
+      reason = entry ? `上次可用${avgText}` : '尚未调用';
     }
     return {
       id,

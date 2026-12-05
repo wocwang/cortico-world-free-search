@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+
+- 工具新增 `time_range`：`any` / `day` / `week` / `month` / `year`；Bing（RSS 与网页）用 `qft`，DuckDuckGo Lite 用 `df`，SearXNG 用 `time_range`。其余引擎忽略。
+- `multi` 合并新增 eTLD+1 同站上限（每站最多 2 条）与标题近重复判断（0.8 重合度），避免同一站点或同一条新闻占满名额。
+- 每引擎并发闸门：抓取类同时 1 个请求，结构化/实例类 2 个；多次工具调用叠加时排队，不一次打爆免费额度。
+- 检查点显示平均耗时；`time_range` 写进回执。
+
 ## 0.1.0
 
 首个版本。

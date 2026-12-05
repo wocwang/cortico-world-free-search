@@ -32,6 +32,18 @@
             "maximum": 10,
             "default": 5,
             "description": "Maximum number of results to return."
+          },
+          "time_range": {
+            "type": "string",
+            "enum": [
+              "any",
+              "day",
+              "week",
+              "month",
+              "year"
+            ],
+            "default": "any",
+            "description": "只保留这个时间范围内发布的结果；Bing / DuckDuckGo / SearXNG 支持，其余引擎忽略。"
           }
         },
         "required": [

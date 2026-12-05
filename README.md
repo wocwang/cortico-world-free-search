@@ -27,9 +27,12 @@ Cortico World：不填 API key 的多引擎网页搜索。世界 id `free-search
 - `fallback`（默认）：按 `anysearch → bing-rss → bing-html → baidu-html → sogou-html → so360-html → toutiao-html → ddg-lite → searxng` 串行试，拿到非空结果就停。
 - `multi`：并发结构化家与最多 3 家抓取，按引擎轮转取结果、URL 归一化去重、截断到 `max_results`。
 - 显式 `engine`：只调那一家，不回退；未知 id / 已关闭 / 冷却中分别明确报错。
+- `time_range`：`any` / `day` / `week` / `month` / `year`；Bing（RSS 与网页）、DuckDuckGo Lite、SearXNG 支持，其余引擎忽略。
 - 失败分类：额度/鉴权/反爬/瞬时/解析失败各有冷却与重试；瞬时失败同家重试一次。
-- 缓存：相同查询默认 5 分钟内存缓存，LRU 32 条；不写盘、不写 Memory。
-- 回执：编号 + `[引擎]` + 标题 + 网址 + 摘要；末尾 `via` 说明实际用的哪家。
+- 并发：抓取类每引擎同时 1 个请求，结构化/实例类 2 个；多次工具调用叠加时排队。
+- 合并：按引擎轮转取结果，URL 归一化去重，同站最多 2 条，标题重合度 0.8 以上视为近重复。
+- 缓存：相同查询与时间范围默认 5 分钟内存缓存，LRU 32 条；不写盘、不写 Memory。
+- 回执：编号 + `[引擎]` + 标题 + 网址 + 摘要；末尾 `via` 说明实际用的哪家，检查点显示平均耗时。
 
 ## 配置
 

@@ -1,4 +1,4 @@
-import type { EngineId, SafeSearch } from '../config.ts';
+import type { EngineId, SafeSearch, TimeRange } from '../config.ts';
 
 export interface EngineHit {
   title: string;
@@ -23,6 +23,7 @@ export interface EngineSearchOptions {
   /** auto 已在编排层解析成 zh 或 en。 */
   language: 'zh' | 'en';
   safeSearch: SafeSearch;
+  timeRange: TimeRange;
   /** 仅 searxng 使用。 */
   instance?: string;
   timeoutMs: number;

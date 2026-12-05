@@ -107,4 +107,73 @@ describe('FreeSearchRunner', () => {
     expect(outcome.failures).toHaveLength(0);
     expect(outcome.emptyEngines).toEqual(['anysearch', 'bing-rss']);
   });
+
+  it('multi 同一站点最多两条', async () => {
+    const runner = new FreeSearchRunner({
+      adapters: [
+        adapter('anysearch', async () => [
+          hit('A1', 'https://a/1'),
+          hit('A2', 'https://a/2'),
+          hit('A3', 'https://a/3'),
+        ]),
+        adapter('bing-rss', async () => [hit('B1', 'https://b/1')]),
+      ],
+      now: () => 1_000,
+    });
+    const outcome = await runner.run('q', makeCfg(['anysearch', 'bing-rss'], { searchMode: 'multi', maxResults: 4 }));
+    expect(outcome.hits.map((entry) => entry.title)).toEqual(['A1', 'B1', 'A2']);
+  });
+
+  it('multi 丢掉标题近重复的结果', async () => {
+    const runner = new FreeSearchRunner({
+      adapters: [
+        adapter('anysearch', async () => [
+          hit('上海天气预报', 'https://a/1'),
+          hit('上海天气预报15天', 'https://a/2'),
+        ]),
+        adapter('bing-rss', async () => [hit('北京天气预报', 'https://b/1')]),
+      ],
+      now: () => 1_000,
+    });
+    const outcome = await runner.run('q', makeCfg(['anysearch', 'bing-rss'], { searchMode: 'multi', maxResults: 3 }));
+    expect(outcome.hits.map((entry) => entry.title)).toEqual(['上海天气预报', '北京天气预报']);
+  });
+
+  it('同一抓取引擎并发不超过 1', async () => {
+    let active = 0;
+    let maxActive = 0;
+    const runner = new FreeSearchRunner({
+      adapters: [
+        {
+          id: 'baidu-html',
+          search: async () => {
+            active += 1;
+            maxActive = Math.max(maxActive, active);
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            active -= 1;
+            return [hit('B', 'https://b/1')];
+          },
+        },
+      ],
+      now: () => 1_000,
+    });
+    const cfg = makeCfg(['baidu-html']);
+    await Promise.all([
+      runner.run('q1', cfg, 'baidu-html'),
+      runner.run('q2', cfg, 'baidu-html'),
+    ]);
+    expect(maxActive).toBe(1);
+  });
+
+  it('检查点显示平均耗时', async () => {
+    const runner = new FreeSearchRunner({
+      adapters: [adapter('anysearch', async () => [hit('A', 'https://a/1')])],
+      now: () => 1_000,
+    });
+    const cfg = makeCfg(['anysearch']);
+    await runner.run('q', cfg);
+    const point = runner.checkpoints(cfg).find((entry) => entry.id === 'anysearch');
+    expect(point?.reason).toContain('均');
+    expect(runner.ledger.get('anysearch')?.calls).toBe(1);
+  });
 });

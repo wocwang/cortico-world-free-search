@@ -8,8 +8,10 @@ import {
   FREE_SEARCH_CONFIG_GROUP,
   FREE_SEARCH_ID,
   FREE_SEARCH_LABEL,
+  TIME_RANGES,
   type EngineId,
   type FreeSearchConfigSection,
+  type TimeRange,
 } from './config.ts';
 import { FreeSearchRunner, type FailureRecord, type SearchOutcome } from './search.ts';
 import { CHECK_LABEL } from './status.ts';
@@ -41,6 +43,12 @@ export const FREE_SEARCH_TOOL_DECLS: ReadonlyArray<Omit<ToolDef, 'handler'>> = [
           maximum: MAX_RESULTS,
           default: DEFAULT_MAX_RESULTS,
           description: 'Maximum number of results to return.',
+        },
+        time_range: {
+          type: 'string',
+          enum: [...TIME_RANGES],
+          default: 'any',
+          description: '只保留这个时间范围内发布的结果；Bing / DuckDuckGo / SearXNG 支持，其余引擎忽略。',
         },
       },
       required: ['query'],
@@ -180,12 +188,25 @@ export class FreeSearchWorld implements World {
         failed: true,
       };
     }
+    const timeRaw = typeof args.time_range === 'string' ? args.time_range.trim() : 'any';
+    if (!(TIME_RANGES as readonly string[]).includes(timeRaw)) {
+      return {
+        text: `未知的 time_range "${timeRaw}"。可用值：${TIME_RANGES.join('、')}。`,
+        failed: true,
+      };
+    }
     const cfg = { ...this.opts.cfg, maxResults };
-    const outcome = await this.runner.run(query, cfg, engineRaw ? engineRaw as EngineId : undefined, ctx?.signal);
-    return this.formatOutcome(outcome);
+    const outcome = await this.runner.run(
+      query,
+      cfg,
+      engineRaw ? engineRaw as EngineId : undefined,
+      ctx?.signal,
+      timeRaw as TimeRange,
+    );
+    return this.formatOutcome(outcome, timeRaw as TimeRange);
   }
 
-  private formatOutcome(outcome: SearchOutcome): ToolOutcome {
+  private formatOutcome(outcome: SearchOutcome, timeRange: TimeRange): ToolOutcome {
     const notes: string[] = [];
     if (outcome.failures.length > 0) notes.push(`失败：${outcome.failures.map(failureLabel).join('；')}`);
     if (outcome.emptyEngines.length > 0) notes.push(`无结果：${outcome.emptyEngines.join('、')}`);
@@ -195,7 +216,9 @@ export class FreeSearchWorld implements World {
       ? `multi（${usedEngines.join('、')}）`
       : (usedEngines[0] ?? outcome.usedEngine ?? '无');
     const via = outcome.fromCache ? `${viaBase}（缓存）` : viaBase;
-    const tail = [`via: ${via}`, ...notes].join('\n');
+    const tailLines = [`via: ${via}`, ...notes];
+    if (timeRange !== 'any') tailLines.push(`time_range: ${timeRange}`);
+    const tail = tailLines.join('\n');
     if (outcome.hits.length === 0) {
       const allFailed = outcome.failures.length > 0
         && (outcome.attempted.length === 0 || outcome.failures.length >= outcome.attempted.length);

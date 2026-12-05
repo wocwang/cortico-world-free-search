@@ -56,6 +56,10 @@ describe('FreeSearch World', () => {
     const enums = params.properties.engine.enum;
     expect(enums).toContain('anysearch');
     expect(enums).toContain('searxng');
+    const timeParams = FREE_SEARCH_TOOL_DECLS[0].parameters as {
+      properties: { time_range: { enum: string[] } };
+    };
+    expect(timeParams.properties.time_range.enum).toEqual(['any', 'day', 'week', 'month', 'year']);
   });
 
   it('环境提示词变量按配置现算', () => {
@@ -83,6 +87,28 @@ describe('FreeSearch World', () => {
     ], { searchMode: 'multi' });
     const outcome = await callTool(world, { query: 'q' });
     expect(outcome.text).toContain('via: multi（anysearch、bing-rss）');
+  });
+
+  it('time_range 透传给引擎并写进回执', async () => {
+    let captured = '';
+    const world = worldWith([
+      {
+        id: 'anysearch',
+        search: async (_query, options) => {
+          captured = options.timeRange;
+          return [{ title: 'A', url: 'https://a', snippet: '' }];
+        },
+      },
+    ]);
+    const outcome = await callTool(world, { query: 'q', time_range: 'week' });
+    expect(captured).toBe('week');
+    expect(outcome.text).toContain('time_range: week');
+  });
+
+  it('非法 time_range 明确失败', async () => {
+    const outcome = await callTool(worldWith([]), { query: 'q', time_range: 'hour' });
+    expect(outcome.failed).toBe(true);
+    expect(outcome.text).toMatch(/time_range/);
   });
 
   it('全部失败时回执 failed', async () => {

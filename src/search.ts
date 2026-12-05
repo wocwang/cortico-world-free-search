@@ -1,8 +1,10 @@
-import type { EngineId, FreeSearchConfigSection, SafeSearch } from './config.ts';
+import type { EngineId, FreeSearchConfigSection, SafeSearch, TimeRange } from './config.ts';
 import { ENGINE_FAMILY, ENGINE_PRIORITY } from './config.ts';
 import { ENGINE_BY_ID } from './engines/index.ts';
 import type { EngineAdapter, EngineErrorClass, EngineHit } from './engines/types.ts';
 import { EngineFailure } from './engines/types.ts';
+import { EngineGate } from './engines/runtime.ts';
+import { normalizeUrl, similarTitle, siteKey } from './engines/url.ts';
 import { EngineLedger, buildCheckpoints, type Checkpoint, type CoolingInfo } from './status.ts';
 
 export type FailureKind = EngineErrorClass | 'config' | 'empty';
@@ -50,20 +52,6 @@ function resolveLanguage(cfg: FreeSearchConfigSection, query: string): 'zh' | 'e
   return /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(query) ? 'zh' : 'en';
 }
 
-function normalizeUrl(raw: string): string {
-  try {
-    const url = new URL(raw);
-    url.hash = '';
-    for (const key of [...url.searchParams.keys()]) {
-      if (/^utm_/i.test(key)) url.searchParams.delete(key);
-    }
-    url.hostname = url.hostname.toLowerCase();
-    return url.toString().replace(/\/$/, '');
-  } catch {
-    return raw.trim().toLowerCase();
-  }
-}
-
 function dedupeKey(hit: EngineHit): string {
   return normalizeUrl(hit.url);
 }
@@ -77,6 +65,9 @@ function interleave(
     .map((run) => ({ id: run.id, hits: [...run.hits] }));
   const merged: Array<EngineHit & { engine: EngineId }> = [];
   const seen = new Set<string>();
+  const siteCounts = new Map<string, number>();
+  const titles: string[] = [];
+  const MAX_PER_SITE = 2;
   while (merged.length < maxResults && lists.some((list) => list.hits.length > 0)) {
     for (const list of lists) {
       if (merged.length >= maxResults) break;
@@ -84,7 +75,12 @@ function interleave(
       if (!hit) continue;
       const key = dedupeKey(hit);
       if (seen.has(key)) continue;
+      const site = siteKey(hit.url);
+      if ((siteCounts.get(site) ?? 0) >= MAX_PER_SITE) continue;
+      if (titles.some((title) => similarTitle(title, hit.title))) continue;
       seen.add(key);
+      siteCounts.set(site, (siteCounts.get(site) ?? 0) + 1);
+      titles.push(hit.title);
       merged.push({ ...hit, engine: list.id });
     }
   }
@@ -107,6 +103,7 @@ export class FreeSearchRunner {
   private readonly engineCooling = new Map<EngineId, CoolingInfo>();
   private readonly familyCooling = new Map<string, CoolingInfo>();
   private readonly cache = new Map<string, { at: number; hits: Array<EngineHit & { engine: EngineId }>; usedEngine?: EngineId }>();
+  private readonly gate = new EngineGate();
   private lastUsed?: EngineId;
 
   constructor(deps: RunnerDeps = {}) {
@@ -164,7 +161,7 @@ export class FreeSearchRunner {
     }
   }
 
-  private cacheKey(query: string, cfg: FreeSearchConfigSection, explicit?: EngineId): string {
+  private cacheKey(query: string, cfg: FreeSearchConfigSection, explicit: EngineId | undefined, timeRange: TimeRange): string {
     return [
       cfg.searchMode,
       explicit ?? 'auto',
@@ -172,6 +169,7 @@ export class FreeSearchRunner {
       cfg.maxResults,
       resolveLanguage(cfg, query),
       cfg.safeSearch,
+      timeRange,
       cfg.searxngInstance.trim(),
     ].join('|');
   }
@@ -198,12 +196,18 @@ export class FreeSearchRunner {
     }
   }
 
+  private limitFor(id: EngineId): number {
+    const family = ENGINE_FAMILY[id];
+    return family === 'scrape-cn' || family === 'scrape-global' ? 1 : 2;
+  }
+
   private async runOne(
     adapter: EngineAdapter,
     query: string,
     cfg: FreeSearchConfigSection,
     deadline: number,
     outerSignal: AbortSignal | undefined,
+    timeRange: TimeRange,
   ): Promise<RunOneResult> {
     const language = resolveLanguage(cfg, query);
     const safeSearch: SafeSearch = cfg.safeSearch;
@@ -215,14 +219,15 @@ export class FreeSearchRunner {
       if (outerSignal?.aborted) return { hits: [], ms: 0, aborted: true };
       const started = this.now();
       try {
-        const hits = await adapter.search(query, {
+        const hits = await this.gate.run(adapter.id, this.limitFor(adapter.id), outerSignal, () => adapter.search(query, {
           maxResults: cfg.maxResults,
           language,
           safeSearch,
+          timeRange,
           instance: cfg.searxngInstance.trim() || undefined,
           timeoutMs: Math.min(cfg.timeoutMs, remaining),
           signal: outerSignal,
-        });
+        }));
         return { hits, ms: this.now() - started };
       } catch (error) {
         const failure = toFailure(error);
@@ -260,6 +265,7 @@ export class FreeSearchRunner {
     cfg: FreeSearchConfigSection,
     explicit?: EngineId,
     outerSignal?: AbortSignal,
+    timeRange: TimeRange = 'any',
   ): Promise<SearchOutcome> {
     const base: SearchOutcome = {
       hits: [],
@@ -270,7 +276,7 @@ export class FreeSearchRunner {
       fromCache: false,
       budgetExceeded: false,
     };
-    const key = this.cacheKey(query, cfg, explicit);
+    const key = this.cacheKey(query, cfg, explicit, timeRange);
     const cached = explicit ? undefined : this.readCache(key, cfg);
     if (cached) {
       return { ...base, hits: cached.hits, usedEngine: cached.usedEngine, fromCache: true };
@@ -291,7 +297,7 @@ export class FreeSearchRunner {
       if (!adapter) {
         return { ...base, failures: [{ id: explicit, kind: 'config', message: `没有 ${explicit} 的适配器` }] };
       }
-      const result = await this.runOne(adapter, query, cfg, this.now() + cfg.totalBudgetMs, outerSignal);
+      const result = await this.runOne(adapter, query, cfg, this.now() + cfg.totalBudgetMs, outerSignal, timeRange);
       this.record(explicit, result);
       if (result.hits.length > 0) {
         this.lastUsed = explicit;
@@ -336,7 +342,7 @@ export class FreeSearchRunner {
       }
       const runs = await Promise.all(runnable.map(async (id) => ({
         id,
-        ...(await this.runOne(this.adapters.get(id)!, query, cfg, deadline, outerSignal)),
+        ...(await this.runOne(this.adapters.get(id)!, query, cfg, deadline, outerSignal, timeRange)),
       })));
       const okRuns: Array<{ id: EngineId; hits: EngineHit[] }> = [];
       for (const run of runs) {
@@ -370,7 +376,7 @@ export class FreeSearchRunner {
         base.failures.push({ id, kind: 'config', message: `没有 ${id} 的适配器` });
         continue;
       }
-      const result = await this.runOne(adapter, query, cfg, deadline, outerSignal);
+      const result = await this.runOne(adapter, query, cfg, deadline, outerSignal, timeRange);
       if (result.aborted) break;
       base.attempted.push(id);
       this.record(id, result);

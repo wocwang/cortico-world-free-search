@@ -2,6 +2,7 @@ import type { EngineAdapter, EngineHit } from './types.ts';
 import { EngineFailure } from './types.ts';
 import { requestText, browserHeaders } from './http.ts';
 import { extractDdgUrl, looksBlocked, looksRelevant, pushResult, stripTags } from './html.ts';
+import { ddgDf } from './time.ts';
 
 export function parseDdgLite(html: string, maxResults: number): EngineHit[] {
   const hits: EngineHit[] = [];
@@ -25,7 +26,8 @@ export const DDG_LITE: EngineAdapter = {
   id: 'ddg-lite',
   async search(query, options) {
     const adlt = options.safeSearch === 'strict' ? '1' : options.safeSearch === 'moderate' ? '0' : '-1';
-    const url = `https://lite.duckduckgo.com/lite/?q=${encodeURIComponent(query)}&adlt=${adlt}`;
+    const df = ddgDf(options.timeRange);
+    const url = `https://lite.duckduckgo.com/lite/?q=${encodeURIComponent(query)}&adlt=${adlt}${df ? `&df=${df}` : ''}`;
     const html = await requestText(url, { headers: browserHeaders(options.language) }, options.timeoutMs, options.signal, 'scrape-global');
     if (looksBlocked(html)) throw new EngineFailure('DuckDuckGo 返回反爬页面', 'bot-wall');
     const hits = parseDdgLite(html, options.maxResults);

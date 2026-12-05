@@ -20,6 +20,17 @@ export type SearchMode = 'fallback' | 'multi';
 export type SearchLanguage = 'auto' | 'zh' | 'en';
 export type SafeSearch = 'off' | 'moderate' | 'strict';
 export type EngineFamily = 'structured' | 'scrape-cn' | 'scrape-global' | 'instance';
+export type TimeRange = 'any' | 'day' | 'week' | 'month' | 'year';
+
+export const TIME_RANGES: readonly TimeRange[] = ['any', 'day', 'week', 'month', 'year'];
+
+export const TIME_RANGE_LABELS: Record<TimeRange, { zh: string; en: string }> = {
+  any: { zh: '不限', en: 'Any time' },
+  day: { zh: '一天内', en: 'Past day' },
+  week: { zh: '一周内', en: 'Past week' },
+  month: { zh: '一月内', en: 'Past month' },
+  year: { zh: '一年内', en: 'Past year' },
+};
 
 /** 默认回退顺序；也是徽标与提示词里「可用引擎」的展示顺序。 */
 export const ENGINE_PRIORITY: readonly EngineId[] = [
