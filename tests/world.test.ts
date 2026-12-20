@@ -78,6 +78,7 @@ describe('FreeSearch World', () => {
     const outcome = await callTool(world, { query: 'q' });
     expect(outcome.text).toContain('[anysearch] T');
     expect(outcome.text).toContain('via: anysearch');
+    expect(outcome.text.startsWith('以下为外部网页内容')).toBe(true);
   });
 
   it('multi 回执的 via 列出参与引擎', async () => {

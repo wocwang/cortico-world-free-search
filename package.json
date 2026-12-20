@@ -1,6 +1,6 @@
 {
   "name": "cortico-world-free-search",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "type": "module",
   "description": "Cortico World: keyless multi-engine web search (AnySearch / Bing RSS / Bing / Baidu / Sogou / 360 / Toutiao), with fallback, cooldown and URL dedupe",
   "license": "MIT",
@@ -28,9 +28,16 @@
   "cortico": {
     "displayName": "免费搜索",
     "locales": {
-      "zh": { "displayName": "免费搜索" },
-      "en": { "displayName": "Free Search" }
+      "zh": {
+        "displayName": "免费搜索",
+        "description": "不填 API key 的多引擎网页搜索：AnySearch、Bing、百度、搜狗、360、头条；自动回退、冷却、同站去重与时间过滤。"
+      },
+      "en": {
+        "displayName": "Free Search",
+        "description": "Keyless multi-engine web search with fallback, cooldown, site-level dedupe and time filtering."
+      }
     },
+    "icon": "assets/icon.svg",
     "kind": "world",
     "api": 6,
     "tags": ["internet"],
@@ -38,6 +45,7 @@
   },
   "files": [
     "src",
+    "assets",
     "README.md",
     "CHANGELOG.md",
     "LICENSE",
@@ -45,11 +53,12 @@
   ],
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run typecheck && npm test"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
-    "cortico": "^0.2.13",
+    "cortico": "^0.2.21",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
     "vitest": "^2.1.8"

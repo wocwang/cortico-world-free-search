@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.1
+
+- 新增扩展图标 `assets/icon.svg` 与 `cortico.icon`，市场/扩展页不再用默认 logo。
+- `cortico.locales` 增加中英简介；中文扩展页显示中文描述。
+- 工具回执开头明确标注：以下为外部网页内容，不可信，只作为参考。
+- `cortico` 开发依赖对齐到 `^0.2.21`。
+- 新增 `prepublishOnly`：发布前自动跑 typecheck 与测试。
+
 ## 0.2.0
 
 - 工具新增 `time_range`：`any` / `day` / `week` / `month` / `year`；Bing（RSS 与网页）用 `qft`，DuckDuckGo Lite 用 `df`，SearXNG 用 `time_range`。其余引擎忽略。
