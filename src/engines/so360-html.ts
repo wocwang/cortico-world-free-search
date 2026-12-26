@@ -22,7 +22,7 @@ export const SO360_HTML: EngineAdapter = {
   id: 'so360-html',
   async search(query, options) {
     const url = `https://www.so.com/s?q=${encodeURIComponent(query)}`;
-    const html = await requestText(url, { headers: browserHeaders('zh') }, options.timeoutMs, options.signal, 'scrape-cn');
+    const html = await requestText(url, { headers: browserHeaders('zh') }, options.timeoutMs, options.signal, 'scrape-cn', options.proxyUrl);
     if (looksBlocked(html)) throw new EngineFailure('360 返回反爬页面', 'bot-wall');
     return parseSo360Html(html, options.maxResults);
   },

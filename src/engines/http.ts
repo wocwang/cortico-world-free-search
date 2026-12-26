@@ -1,5 +1,17 @@
+import { ProxyAgent, fetch as undiciFetch } from 'undici';
 import type { EngineFamily } from '../config.ts';
 import { EngineFailure } from './types.ts';
+
+const proxyAgents = new Map<string, ProxyAgent>();
+
+function agentFor(proxyUrl: string): ProxyAgent {
+  let agent = proxyAgents.get(proxyUrl);
+  if (!agent) {
+    agent = new ProxyAgent(proxyUrl);
+    proxyAgents.set(proxyUrl, agent);
+  }
+  return agent;
+}
 
 const STATUS_LABEL: Record<number, string> = {
   400: '请求被拒绝',
@@ -47,11 +59,18 @@ async function request(
   timeoutMs: number,
   outer: AbortSignal | undefined,
   family: EngineFamily,
+  proxyUrl?: string,
 ): Promise<Response> {
   const merged = mergeSignals(timeoutMs, outer);
   let response: Response;
   try {
-    response = await fetch(url, { ...init, signal: merged.signal });
+    response = proxyUrl
+      ? await undiciFetch(url, {
+          ...init,
+          signal: merged.signal,
+          dispatcher: agentFor(proxyUrl),
+        } as unknown as Parameters<typeof undiciFetch>[1]) as unknown as Response
+      : await fetch(url, { ...init, signal: merged.signal });
   } catch (error) {
     if (outer?.aborted) throw error;
     const message = merged.timedOut() ? `超时（${timeoutMs}ms）` : `连接失败：${error instanceof Error ? error.message : String(error)}`;
@@ -72,8 +91,9 @@ export async function requestText(
   timeoutMs: number,
   signal: AbortSignal | undefined,
   family: EngineFamily,
+  proxyUrl?: string,
 ): Promise<string> {
-  const response = await request(url, init, timeoutMs, signal, family);
+  const response = await request(url, init, timeoutMs, signal, family, proxyUrl);
   return response.text();
 }
 
@@ -83,8 +103,9 @@ export async function requestJson(
   timeoutMs: number,
   signal: AbortSignal | undefined,
   family: EngineFamily,
+  proxyUrl?: string,
 ): Promise<unknown> {
-  const response = await request(url, init, timeoutMs, signal, family);
+  const response = await request(url, init, timeoutMs, signal, family, proxyUrl);
   const text = await response.text();
   try {
     return JSON.parse(text) as unknown;

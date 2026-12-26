@@ -1,8 +1,8 @@
 {
   "name": "cortico-world-free-search",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "type": "module",
-  "description": "Cortico World: keyless multi-engine web search (AnySearch / Bing RSS / Bing / Baidu / Sogou / 360 / Toutiao), with fallback, cooldown and URL dedupe",
+  "description": "Cortico World: keyless multi-engine web search (AnySearch / Bing RSS / SearXNG public / Bing / Baidu / Sogou / 360 / Toutiao, optional DuckDuckGo), plus vertical search (Bilibili, Moegirl, Tieba, Wikipedia) and hot lists (Baidu, Toutiao, Bilibili)",
   "license": "MIT",
   "author": "wocwang (https://github.com/wocwang)",
   "repository": {
@@ -20,7 +20,9 @@
     "search",
     "keyless",
     "meme",
-    "slang"
+    "slang",
+    "vertical-search",
+    "trending"
   ],
   "engines": {
     "node": ">=22"
@@ -32,17 +34,19 @@
     "locales": {
       "zh": {
         "displayName": "免费搜索",
-        "description": "不填 API key 的多引擎网页搜索：AnySearch、Bing、百度、搜狗、360、头条；也适合查网络梗、流行语、缩写与百科。自动回退、冷却、同站去重与时间过滤。"
+        "description": "不填 API key 的多引擎网页搜索：AnySearch、Bing、公共 SearXNG、百度、搜狗、360、头条，可选 DuckDuckGo；另带 B站、萌娘百科、贴吧、维基与百度热搜/头条热榜/B站热门。适合查网络梗、流行语与百科。"
       },
       "en": {
         "displayName": "Free Search",
-        "description": "Keyless multi-engine web search, including memes, slang and encyclopedic topics; fallback, cooldown, site-level dedupe and time filtering."
+        "description": "Keyless multi-engine web search (AnySearch, Bing, public SearXNG, Baidu, Sogou, 360, Toutiao; optional DuckDuckGo) plus vertical search (Bilibili, Moegirl, Tieba, Wikipedia) and hot lists; good for memes, slang and encyclopedic topics."
       }
     },
     "icon": "assets/icon.svg",
     "kind": "world",
     "api": 6,
-    "tags": ["internet"],
+    "tags": [
+      "internet"
+    ],
     "describe": "describe.json"
   },
   "files": [
@@ -64,5 +68,8 @@
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
     "vitest": "^2.1.8"
+  },
+  "dependencies": {
+    "undici": "^8.10.0"
   }
 }

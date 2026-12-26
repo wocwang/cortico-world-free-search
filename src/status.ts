@@ -99,7 +99,8 @@ export function buildCheckpoints(
 ): Checkpoint[] {
   return (Object.keys(cfg.engines) as EngineId[]).map((id) => {
     const enabled = cfg.engines[id] === true;
-    const needsInstance = id === 'searxng' && cfg.searxngInstance.trim() === '';
+    const needsInstance = (id === 'searxng' && cfg.searxngInstance.trim() === '')
+      || (id === 'searxng-public' && cfg.searxngPublicInstance.trim() === '');
     const cool = enabled && !needsInstance ? cooling(id) : undefined;
     const entry = ledger.get(id);
     const avgText = entry ? `，均 ${ledger.avgMs(id)}ms` : '';
@@ -110,7 +111,7 @@ export function buildCheckpoints(
       reason = '配置里关闭';
     } else if (needsInstance) {
       state = 'off';
-      reason = '未填 SearXNG 实例';
+      reason = id === 'searxng-public' ? '未填公共 SearXNG 实例' : '未填 SearXNG 实例';
     } else if (cool && cool.until > now) {
       state = 'cooling';
       reason = `${cool.reason}，剩 ${Math.ceil((cool.until - now) / 1000)} 秒`;

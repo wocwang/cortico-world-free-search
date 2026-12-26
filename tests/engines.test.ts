@@ -7,6 +7,7 @@ import { parseSogouHtml } from '../src/engines/sogou-html.ts';
 import { parseSo360Html } from '../src/engines/so360-html.ts';
 import { parseToutiaoHtml } from '../src/engines/toutiao-html.ts';
 import { parseDdgLite } from '../src/engines/ddg-lite.ts';
+import { parseDdgHtml } from '../src/engines/ddg-html.ts';
 import { parseSearxng } from '../src/engines/searxng.ts';
 import { looksRelevant } from '../src/engines/html.ts';
 import { bingAgeFilter, ddgDf, searxTimeRange } from '../src/engines/time.ts';
@@ -91,6 +92,14 @@ describe('engine parsers', () => {
       <td class='result-snippet'>DDG snippet</td>`;
     expect(parseDdgLite(html, 5)).toEqual([
       { title: 'DDG Title', url: 'https://example.com/ddg', snippet: 'DDG snippet' },
+    ]);
+  });
+
+  it('ddg-html 解 uddg 跳转并读 result__snippet', () => {
+    const html = `<a rel="nofollow" class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.com%2Fddg&amp;rut=x">DDG HTML Title</a>
+      <a class="result__snippet" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.com%2Fddg">DDG HTML snippet</a>`;
+    expect(parseDdgHtml(html, 5)).toEqual([
+      { title: 'DDG HTML Title', url: 'https://example.com/ddg', snippet: 'DDG HTML snippet' },
     ]);
   });
 

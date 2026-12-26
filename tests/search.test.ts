@@ -165,6 +165,43 @@ describe('FreeSearchRunner', () => {
     expect(maxActive).toBe(1);
   });
 
+  it('searxng-public 使用公共实例配置，空实例时跳过', async () => {
+    let seenInstance = '';
+    const runner = new FreeSearchRunner({
+      adapters: [{
+        id: 'searxng-public',
+        search: async (_query, options) => {
+          seenInstance = options.instance ?? '';
+          return [hit('S', 'https://s/1')];
+        },
+      }],
+      now: () => 1_000,
+    });
+    const cfg = makeCfg(['searxng-public']);
+    const outcome = await runner.run('q', cfg);
+    expect(seenInstance).toBe('https://searxng.world');
+    expect(outcome.hits).toHaveLength(1);
+    const empty = makeCfg(['searxng-public'], { searxngPublicInstance: '' });
+    const skip = await runner.run('q2', empty);
+    expect(skip.failures[0]?.kind).toBe('config');
+  });
+
+  it('proxyUrl 透传给引擎', async () => {
+    let seenProxy = '';
+    const runner = new FreeSearchRunner({
+      adapters: [{
+        id: 'ddg-html',
+        search: async (_query, options) => {
+          seenProxy = options.proxyUrl ?? '';
+          return [hit('D', 'https://d/1')];
+        },
+      }],
+      now: () => 1_000,
+    });
+    await runner.run('q', makeCfg(['ddg-html'], { proxyUrl: 'http://127.0.0.1:7890' }));
+    expect(seenProxy).toBe('http://127.0.0.1:7890');
+  });
+
   it('检查点显示平均耗时', async () => {
     const runner = new FreeSearchRunner({
       adapters: [adapter('anysearch', async () => [hit('A', 'https://a/1')])],

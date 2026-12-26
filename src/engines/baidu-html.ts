@@ -23,7 +23,7 @@ export const BAIDU_HTML: EngineAdapter = {
   id: 'baidu-html',
   async search(query, options) {
     const url = `https://www.baidu.com/s?wd=${encodeURIComponent(query)}&rn=20`;
-    const html = await requestText(url, { headers: browserHeaders('zh') }, options.timeoutMs, options.signal, 'scrape-cn');
+    const html = await requestText(url, { headers: browserHeaders('zh') }, options.timeoutMs, options.signal, 'scrape-cn', options.proxyUrl);
     if (looksBlocked(html)) throw new EngineFailure('百度返回反爬页面', 'bot-wall');
     return parseBaiduHtml(html, options.maxResults);
   },

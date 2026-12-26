@@ -33,7 +33,7 @@ export const TOUTIAO_HTML: EngineAdapter = {
   id: 'toutiao-html',
   async search(query, options) {
     const url = `https://so.toutiao.com/search?keyword=${encodeURIComponent(query)}`;
-    const html = await requestText(url, { headers: browserHeaders('zh') }, options.timeoutMs, options.signal, 'scrape-cn');
+    const html = await requestText(url, { headers: browserHeaders('zh') }, options.timeoutMs, options.signal, 'scrape-cn', options.proxyUrl);
     if (looksBlocked(html)) throw new EngineFailure('头条返回反爬页面', 'bot-wall');
     return parseToutiaoHtml(html, options.maxResults);
   },

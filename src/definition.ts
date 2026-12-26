@@ -16,6 +16,14 @@ export const FREE_SEARCH: WorldDefinition<FreeSearchConfigSection> = {
         zh: '用多个免 key 搜索引擎搜索网页，也适合查网络梗、流行语、缩写与百科；返回标题、网址和摘要。',
         en: 'Searches the web through multiple keyless engines, including memes, slang and encyclopedic topics; returns titles, URLs and snippets.',
       },
+      vertical_search: {
+        zh: '在 B站、萌娘百科、百度贴吧、维基百科等垂直站点查内容。',
+        en: 'Searches vertical sites such as Bilibili, Moegirlpedia, Baidu Tieba and Wikipedia.',
+      },
+      hot_list: {
+        zh: '查百度热搜、头条热榜、B站热门等实时热榜。',
+        en: 'Lists trending items from Baidu Hot, Toutiao Hot and Bilibili Popular.',
+      },
     }),
     events: [
       {

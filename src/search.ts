@@ -133,6 +133,7 @@ export class FreeSearchRunner {
     return ENGINE_PRIORITY.filter((id) => {
       if (cfg.engines[id] !== true) return false;
       if (id === 'searxng' && cfg.searxngInstance.trim() === '') return false;
+      if (id === 'searxng-public' && cfg.searxngPublicInstance.trim() === '') return false;
       return true;
     });
   }
@@ -171,6 +172,7 @@ export class FreeSearchRunner {
       cfg.safeSearch,
       timeRange,
       cfg.searxngInstance.trim(),
+      cfg.searxngPublicInstance.trim(),
     ].join('|');
   }
 
@@ -219,12 +221,16 @@ export class FreeSearchRunner {
       if (outerSignal?.aborted) return { hits: [], ms: 0, aborted: true };
       const started = this.now();
       try {
+        const instance = adapter.id === 'searxng-public'
+          ? cfg.searxngPublicInstance.trim() || undefined
+          : cfg.searxngInstance.trim() || undefined;
         const hits = await this.gate.run(adapter.id, this.limitFor(adapter.id), outerSignal, () => adapter.search(query, {
           maxResults: cfg.maxResults,
           language,
           safeSearch,
           timeRange,
-          instance: cfg.searxngInstance.trim() || undefined,
+          instance,
+          proxyUrl: cfg.proxyUrl.trim() || undefined,
           timeoutMs: Math.min(cfg.timeoutMs, remaining),
           signal: outerSignal,
         }));
@@ -288,6 +294,9 @@ export class FreeSearchRunner {
       }
       if (explicit === 'searxng' && cfg.searxngInstance.trim() === '') {
         return { ...base, failures: [{ id: explicit, kind: 'config', message: '未配置 SearXNG 实例' }] };
+      }
+      if (explicit === 'searxng-public' && cfg.searxngPublicInstance.trim() === '') {
+        return { ...base, failures: [{ id: explicit, kind: 'config', message: '未配置公共 SearXNG 实例' }] };
       }
       const cool = this.coolingFor(explicit);
       if (cool) {

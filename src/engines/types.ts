@@ -24,8 +24,10 @@ export interface EngineSearchOptions {
   language: 'zh' | 'en';
   safeSearch: SafeSearch;
   timeRange: TimeRange;
-  /** 仅 searxng 使用。 */
+  /** 仅 searxng / searxng-public 使用。 */
   instance?: string;
+  /** 本地代理，如 http://127.0.0.1:7890；为空直连。 */
+  proxyUrl?: string;
   timeoutMs: number;
   signal?: AbortSignal;
 }

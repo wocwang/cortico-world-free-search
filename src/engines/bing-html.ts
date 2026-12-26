@@ -24,7 +24,7 @@ export const BING_HTML: EngineAdapter = {
     const lang = options.language === 'zh' ? 'zh-CN' : 'en-US';
     const qft = bingAgeFilter(options.timeRange);
     const url = `https://www.bing.com/search?q=${encodeURIComponent(query)}&count=20&setlang=${lang}${qft ? `&qft=${encodeURIComponent(qft)}` : ''}`;
-    const html = await requestText(url, { headers: browserHeaders(options.language) }, options.timeoutMs, options.signal, 'scrape-global');
+    const html = await requestText(url, { headers: browserHeaders(options.language) }, options.timeoutMs, options.signal, 'scrape-global', options.proxyUrl);
     if (looksBlocked(html)) throw new EngineFailure('Bing 返回反爬页面', 'bot-wall');
     const hits = parseBingHtml(html, options.maxResults);
     return hits.length > 0 && !looksRelevant(query, hits) ? [] : hits;

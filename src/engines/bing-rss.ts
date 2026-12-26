@@ -31,7 +31,7 @@ export const BING_RSS: EngineAdapter = {
   async search(query, options) {
     const qft = bingAgeFilter(options.timeRange);
     const url = `https://www.bing.com/search?q=${encodeURIComponent(query)}&format=rss&count=${options.maxResults}${qft ? `&qft=${encodeURIComponent(qft)}` : ''}`;
-    const xml = await requestText(url, { headers: browserHeaders(options.language) }, options.timeoutMs, options.signal, 'structured');
+    const xml = await requestText(url, { headers: browserHeaders(options.language) }, options.timeoutMs, options.signal, 'structured', options.proxyUrl);
     const hits = parseBingRss(xml, options.maxResults);
     return hits.length > 0 && !looksRelevant(query, hits) ? [] : hits;
   },

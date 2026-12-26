@@ -8,16 +8,20 @@ import { SOGOU_HTML } from './sogou-html.ts';
 import { SO360_HTML } from './so360-html.ts';
 import { TOUTIAO_HTML } from './toutiao-html.ts';
 import { DDG_LITE } from './ddg-lite.ts';
+import { DDG_HTML } from './ddg-html.ts';
 import { SEARXNG } from './searxng.ts';
+import { SEARXNG_PUBLIC } from './searxng-public.ts';
 
 export const ENGINE_ADAPTERS: readonly EngineAdapter[] = [
   ANYSEARCH,
   BING_RSS,
+  SEARXNG_PUBLIC,
   BING_HTML,
   BAIDU_HTML,
   SOGOU_HTML,
   SO360_HTML,
   TOUTIAO_HTML,
+  DDG_HTML,
   DDG_LITE,
   SEARXNG,
 ];

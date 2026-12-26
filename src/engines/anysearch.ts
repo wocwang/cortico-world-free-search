@@ -55,6 +55,7 @@ export const ANYSEARCH: EngineAdapter = {
       options.timeoutMs,
       options.signal,
       'structured',
+      options.proxyUrl,
     );
     return parseAnysearch(json, options.maxResults);
   },

@@ -22,7 +22,7 @@ export const SOGOU_HTML: EngineAdapter = {
   id: 'sogou-html',
   async search(query, options) {
     const url = `https://www.sogou.com/web?query=${encodeURIComponent(query)}`;
-    const html = await requestText(url, { headers: browserHeaders('zh') }, options.timeoutMs, options.signal, 'scrape-cn');
+    const html = await requestText(url, { headers: browserHeaders('zh') }, options.timeoutMs, options.signal, 'scrape-cn', options.proxyUrl);
     if (looksBlocked(html)) throw new EngineFailure('搜狗返回反爬页面', 'bot-wall');
     return parseSogouHtml(html, options.maxResults);
   },

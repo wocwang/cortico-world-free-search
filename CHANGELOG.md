@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0
+
+- 新引擎 `searxng-public`：公共 SearXNG 实例的 JSON 接口，默认 `https://searxng.world`，默认开。
+- 新引擎 `ddg-html`：DuckDuckGo HTML 版，国外源，默认关；被风控挑战时按反爬处理，不伪装成空结果。
+- 新工具 `vertical_search`：垂直站点查内容，一次一个来源：`bilibili`（B站视频）、`moegirl`（萌娘百科）、`tieba`（百度贴吧）、`wikipedia`（中文维基百科，国外源默认关）。
+- 新工具 `hot_list`：实时热榜：`baidu`（百度热搜）、`toutiao`（头条热榜）、`bilibili`（B站热门）。
+- 新配置 `proxyUrl`：填本地代理地址后，所有搜索、垂直源与热榜请求都经它；留空直连。通过 `undici` 的 `ProxyAgent` 实现。
+- 新配置 `searxngPublicInstance` 与 `vertical.*`、`hot.*` 开关；默认开 8 家引擎（含公共 SearXNG），国外引擎（`ddg-html`、`ddg-lite`、`wikipedia`）默认关。
+- 环境提示词与工具描述更新：新增 `{{free_search.availableSources}}` 变量，说明三个工具各自什么时候用、国外源需要代理。
+- 垂直站点与热榜共用冷却与内存缓存（同 `cacheMinutes`），冷却 10 分钟起；B站/贴吧做相关性过滤。
+
 ## 0.2.2
 
 - 环境提示词把「网络梗、流行语、缩写、谐音、空耳、新词、专有名词、看不懂的短句」列入必须先用 `free_search` 查再答的情况；工具描述与市场简介同步补上梗/百科场景。

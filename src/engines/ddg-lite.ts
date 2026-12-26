@@ -28,7 +28,7 @@ export const DDG_LITE: EngineAdapter = {
     const adlt = options.safeSearch === 'strict' ? '1' : options.safeSearch === 'moderate' ? '0' : '-1';
     const df = ddgDf(options.timeRange);
     const url = `https://lite.duckduckgo.com/lite/?q=${encodeURIComponent(query)}&adlt=${adlt}${df ? `&df=${df}` : ''}`;
-    const html = await requestText(url, { headers: browserHeaders(options.language) }, options.timeoutMs, options.signal, 'scrape-global');
+    const html = await requestText(url, { headers: browserHeaders(options.language) }, options.timeoutMs, options.signal, 'scrape-global', options.proxyUrl);
     if (looksBlocked(html)) throw new EngineFailure('DuckDuckGo 返回反爬页面', 'bot-wall');
     const hits = parseDdgLite(html, options.maxResults);
     return hits.length > 0 && !looksRelevant(query, hits) ? [] : hits;

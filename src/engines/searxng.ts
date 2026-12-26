@@ -33,7 +33,7 @@ export const SEARXNG: EngineAdapter = {
     const language = options.language === 'zh' ? 'zh-CN' : 'en-US';
     const time = searxTimeRange(options.timeRange);
     const url = `${instance}/search?q=${encodeURIComponent(query)}&format=json&safesearch=${safe}&language=${language}${time ? `&time_range=${time}` : ''}`;
-    const json = await requestJson(url, {}, options.timeoutMs, options.signal, 'instance');
+    const json = await requestJson(url, {}, options.timeoutMs, options.signal, 'instance', options.proxyUrl);
     return parseSearxng(json, options.maxResults);
   },
 };

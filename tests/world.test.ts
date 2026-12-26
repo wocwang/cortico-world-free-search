@@ -10,13 +10,18 @@ import { FREE_SEARCH_TOOL_DECLS, FreeSearchWorld } from '../src/world.ts';
 import { FreeSearchRunner } from '../src/search.ts';
 import type { EngineAdapter } from '../src/engines/types.ts';
 import { EngineFailure } from '../src/engines/types.ts';
+import { ContentRunner } from '../src/vertical/sources.ts';
 import { FakeHost } from './helpers/fake-host.ts';
 
 let scratchDir: string;
 beforeEach(() => { scratchDir = mkdtempSync(join(tmpdir(), 'free-search-world-')); });
 afterEach(() => rmSync(scratchDir, { recursive: true, force: true }));
 
-function worldWith(adapters: readonly EngineAdapter[], extra: Partial<FreeSearchConfigSection> = {}): FreeSearchWorld {
+function worldWith(
+  adapters: readonly EngineAdapter[],
+  extra: Partial<FreeSearchConfigSection> = {},
+  contentRunner?: ContentRunner,
+): FreeSearchWorld {
   const engines = Object.fromEntries(
     ENGINE_IDS.map((id) => [id, adapters.some((adapter) => adapter.id === id)]),
   ) as unknown as FreeSearchEngineSwitches;
@@ -24,11 +29,12 @@ function worldWith(adapters: readonly EngineAdapter[], extra: Partial<FreeSearch
     cfg: { ...FREE_SEARCH_DEFAULTS, engines, ...extra },
     timezone: 'Asia/Shanghai',
     runner: new FreeSearchRunner({ adapters, now: () => 1_000 }),
+    contentRunner: contentRunner ?? new ContentRunner({ now: () => 1_000 }),
   });
 }
 
-async function callTool(world: FreeSearchWorld, args: Record<string, unknown>) {
-  const tool = world.tools().find((entry) => entry.name === 'free_search')!;
+async function callTool(world: FreeSearchWorld, args: Record<string, unknown>, name = 'free_search') {
+  const tool = world.tools().find((entry) => entry.name === name)!;
   const outcome = await tool.handler(args, {} as ToolCallContext);
   return typeof outcome === 'string' ? { text: outcome } : outcome;
 }
@@ -67,8 +73,12 @@ describe('FreeSearch World', () => {
     const vars = world.envPromptVars() as Record<string, string>;
     expect(vars['free_search.availableEngines']).toContain('anysearch');
     expect(vars['free_search.availableEngines']).toContain('bing-rss');
-    expect(vars['free_search.availableEngines']).not.toContain('searxng');
+    expect(vars['free_search.availableEngines']).toContain('searxng-public');
+    expect(vars['free_search.availableEngines']).not.toContain('（searxng）');
+    expect(vars['free_search.availableEngines']).not.toContain('ddg-html');
     expect(vars['free_search.searchMode']).toContain('fallback');
+    expect(vars['free_search.availableSources']).toContain('vertical_search');
+    expect(vars['free_search.availableSources']).toContain('hot_list');
   });
 
   it('工具回执带引擎标记与 via', async () => {
@@ -126,5 +136,51 @@ describe('FreeSearch World', () => {
     const outcome = await callTool(world, { query: 'q', engine: 'searxng' });
     expect(outcome.failed).toBe(true);
     expect(outcome.text).toMatch(/关闭|实例/);
+  });
+
+  it('工具包括 free_search、vertical_search、hot_list', () => {
+    expect(FREE_SEARCH_TOOL_DECLS.map((tool) => tool.name)).toEqual(['free_search', 'vertical_search', 'hot_list']);
+  });
+
+  it('vertical_search 返回垂直结果并标来源', async () => {
+    const content = new ContentRunner({
+      now: () => 1_000,
+      verticalFetchers: {
+        bilibili: async () => [{ title: 'B站标题', url: 'https://www.bilibili.com/video/BV1', snippet: '播放 10万' }],
+      },
+    });
+    const world = worldWith([], {}, content);
+    const outcome = await callTool(world, { query: '哈基米', source: 'bilibili' }, 'vertical_search');
+    expect(outcome.text).toContain('[bilibili] B站标题');
+    expect(outcome.text).toContain('via: bilibili（B站视频）');
+    expect(outcome.text.startsWith('以下为外部网页内容')).toBe(true);
+  });
+
+  it('vertical_search 来源关闭时明确失败', async () => {
+    const world = worldWith([], { vertical: { ...FREE_SEARCH_DEFAULTS.vertical, tieba: false } });
+    const outcome = await callTool(world, { query: 'q', source: 'tieba' }, 'vertical_search');
+    expect(outcome.failed).toBe(true);
+    expect(outcome.text).toMatch(/关闭/);
+  });
+
+  it('hot_list 返回热榜', async () => {
+    const content = new ContentRunner({
+      now: () => 1_000,
+      hotFetchers: {
+        baidu: async () => [{ title: '热搜一', url: 'https://www.baidu.com/s?wd=x', meta: '热度 100', desc: '描述' }],
+      },
+    });
+    const world = worldWith([], {}, content);
+    const outcome = await callTool(world, { source: 'baidu' }, 'hot_list');
+    expect(outcome.text).toContain('[baidu] 热搜一');
+    expect(outcome.text).toContain('热度 100');
+    expect(outcome.text).toContain('via: baidu（百度热搜）');
+    expect(outcome.text.startsWith('以下为外部热榜内容')).toBe(true);
+  });
+
+  it('hot_list 未知来源明确失败', async () => {
+    const outcome = await callTool(worldWith([]), { source: 'weibo' }, 'hot_list');
+    expect(outcome.failed).toBe(true);
+    expect(outcome.text).toMatch(/未知的 source/);
   });
 });
