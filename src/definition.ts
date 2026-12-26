@@ -13,8 +13,8 @@ export const FREE_SEARCH: WorldDefinition<FreeSearchConfigSection> = {
   describe: {
     tools: describeTools(FREE_SEARCH_TOOL_DECLS, {
       free_search: {
-        zh: '用多个免 key 搜索引擎搜索网页，返回标题、网址和摘要。',
-        en: 'Searches the web through multiple keyless engines and returns titles, URLs and snippets.',
+        zh: '用多个免 key 搜索引擎搜索网页，也适合查网络梗、流行语、缩写与百科；返回标题、网址和摘要。',
+        en: 'Searches the web through multiple keyless engines, including memes, slang and encyclopedic topics; returns titles, URLs and snippets.',
       },
     }),
     events: [

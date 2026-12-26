@@ -25,7 +25,7 @@ export const FREE_SEARCH_TOOL_DECLS: ReadonlyArray<Omit<ToolDef, 'handler'>> = [
   {
     name: 'free_search',
     description:
-      '用多个免 key 搜索引擎搜索网页，返回带来源的标题、网址和摘要。默认 fallback 逐家尝试，拿到结果就停；multi 并发合并。engine 可选，指定后只调那一家且不回退。',
+      '用多个免 key 搜索引擎搜索网页，也适合查网络梗、流行语、缩写、百科与专有名词；返回带来源的标题、网址和摘要。默认 fallback 逐家尝试，拿到结果就停；multi 并发合并。engine 可选，指定后只调那一家且不回退。',
     tags: ['read'],
     parameters: {
       type: 'object',
